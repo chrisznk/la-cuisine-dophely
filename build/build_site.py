@@ -25,8 +25,15 @@ BASE = arg("base", "/")
 # Hébergeur, pour les mentions légales
 HOST = "GitHub, Inc. (GitHub Pages)<br>88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis<br><a href=\"https://github.com\">github.com</a>"
 INSTA = "https://www.instagram.com/lacuisinedophely/"
-FONTS = ("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400"
-         "&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap")
+# Polices hébergées sur le site (licence SIL Open Font License, voir build/fonts/OFL-*.txt) :
+# aucune requête vers Google. Sous-ensemble « latin » de Google Fonts, qui couvre le français (é, à, ç, œ…).
+LATIN = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, "
+         "U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD")
+FONT_FACES = [("Cormorant Garamond", "normal", "300 500", "cormorant-garamond"), ("Cormorant Garamond", "italic", "300 400", "cormorant-garamond-italic"),
+              ("Montserrat", "normal", "300 600", "montserrat"), ("Montserrat", "italic", "300", "montserrat-italic")]
+def font_css():
+    return "".join("@font-face{font-family:'%s';font-style:%s;font-weight:%s;font-display:swap;src:url(../fonts/%s.woff2) format('woff2');unicode-range:%s}\n"
+                   % (f, st, w, n, LATIN) for f, st, w, n in FONT_FACES)
 
 # ---------------------------------------------------------------- photos
 # Les photos actuelles sont des couvertures de reels avec le titre incrusté en haut.
@@ -223,9 +230,8 @@ def layout(root, title, desc, body, cls="", current=""):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:locale" content="fr_FR">
 <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="{FONTS}">
+<link rel="preload" href="{root}assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -472,7 +478,7 @@ def page_legal():
 <h2>Données personnelles et cookies</h2>
 <p>Ce site ne dépose aucun cookie et ne mesure pas l'audience. Il ne demande aucune donnée personnelle.</p>
 <p>Sur une page de recette, la taille de moule choisie et les ingrédients cochés restent dans ton navigateur (stockage local), pour ne pas les perdre en cuisinant. Ils ne sont envoyés nulle part.</p>
-<p>Les polices de caractères sont chargées depuis Google Fonts.</p>
+<p>Les polices de caractères (Montserrat et Cormorant Garamond, sous licence SIL Open Font License) sont hébergées sur le site lui-même : afficher une page n\'envoie rien à Google ni à un autre service.</p>
 </div>'''
     return layout(root, "Mentions légales · La Cuisine d'Ophély", "Mentions légales du site La Cuisine d'Ophély.", body, "legal")
 
@@ -512,9 +518,12 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     size = build_images()
-    for sub, name in (("css", "site.css"), ("js", "site.js")):
+    for sub in ("css", "js"):
         os.makedirs(os.path.join(OUT, "assets", sub), exist_ok=True)
-        shutil.copy(os.path.join(HERE, name), os.path.join(OUT, "assets", sub, name))
+    css = font_css() + open(os.path.join(HERE, "site.css"), encoding="utf-8").read()
+    write("assets/css/site.css", css)
+    shutil.copy(os.path.join(HERE, "site.js"), os.path.join(OUT, "assets", "js", "site.js"))
+    shutil.copytree(os.path.join(HERE, "fonts"), os.path.join(OUT, "assets", "fonts"))
     write("assets/favicon.svg", FAVICON)
     write("index.html", page_home())
     write("recettes/index.html", page_index())
