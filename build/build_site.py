@@ -9,7 +9,7 @@
 --base : chemin du site sur l'hébergeur, utile pour la page 404 (« / » pour un domaine à soi,
          « /nom-du-depot/ » pour un site GitHub Pages de projet).
 """
-import os, sys, json, shutil, unicodedata, math
+import os, sys, json, shutil, unicodedata, math, hashlib
 from html import escape
 from PIL import Image
 
@@ -145,6 +145,12 @@ FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle 
            '<path d="M32 38C21 32 21 14 32 11c11 3 11 21 0 27z"/><path d="M32 38c-5-6-5-21 0-27 5 6 5 21 0 27z"/></g></svg>')
 
 # ---------------------------------------------------------------- outils
+# Le numéro de version des fichiers CSS et JS change avec leur contenu : les navigateurs ne gardent pas une ancienne version en cache.
+def _ver(*texts):
+    return hashlib.md5("".join(texts).encode("utf-8")).hexdigest()[:8]
+CSS_V = _ver(font_css(), open(os.path.join(HERE, "site.css"), encoding="utf-8").read())
+JS_V = _ver(open(os.path.join(HERE, "site.js"), encoding="utf-8").read())
+
 def norm(s):
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn").lower()
 
@@ -232,7 +238,7 @@ def layout(root, title, desc, body, cls="", current=""):
 <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="{root}assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{root}assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{root}assets/css/site.css">
+<link rel="stylesheet" href="{root}assets/css/site.css?v={CSS_V}">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="{cls}">
@@ -243,7 +249,7 @@ def layout(root, title, desc, body, cls="", current=""):
 {body}
 </main>
 {foot}
-{badge}<script src="{root}assets/js/site.js" defer></script>
+{badge}<script src="{root}assets/js/site.js?v={JS_V}" defer></script>
 </body>
 </html>
 '''
